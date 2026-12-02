@@ -75,6 +75,7 @@
   /* Layout */
   --topbar-h: 56px;
   --navbar-h: 62px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
 }
 
 /* ---------- 2. Reset y base ---------- */
@@ -96,6 +97,7 @@ body {
   color: var(--c-ink);
   background: var(--d-bg);
   overflow: hidden;
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -155,9 +157,14 @@ sub { font-size: .7em; }
 /* ---------- 3. Estructura del deck ---------- */
 .deck {
   display: grid;
-  grid-template-rows: var(--topbar-h) 1fr var(--navbar-h);
+  /* Una sola columna que NUNCA puede crecer más que el viewport:
+     sin minmax(0, 1fr) la columna implícita se dimensiona por el
+     min-content de sus hijos y todo el deck desborda el móvil. */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: var(--topbar-h) 1fr calc(var(--navbar-h) + var(--safe-b));
   height: 100vh;
   height: 100dvh;
+  max-width: 100%;
   background: var(--c-bg);
   transition: background-color .45s var(--ease);
   position: relative;
@@ -183,6 +190,7 @@ sub { font-size: .7em; }
 .topbar {
   display: flex; align-items: center; gap: var(--sp-3);
   padding: 0 clamp(.6rem, 2vw, 1.2rem);
+  min-width: 0;
   position: relative; z-index: 30;
   color: var(--c-ink);
   transition: color var(--t-med);
@@ -231,12 +239,15 @@ sub { font-size: .7em; }
 .slides {
   position: relative;
   overflow: hidden;
+  min-width: 0;
   outline: none;
 }
 
 .slide {
   position: absolute; inset: 0;
+  max-width: 100%;
   overflow-y: auto; overflow-x: hidden;
+  overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   /* El scroll vertical es del navegador; el gesto horizontal es nuestro (swipe) */
   touch-action: pan-y pinch-zoom;
@@ -252,7 +263,9 @@ sub { font-size: .7em; }
 .slide.is-active { opacity: 1; visibility: visible; pointer-events: auto; }
 
 .slide__inner {
+  width: 100%;
   max-width: 1180px;
+  min-width: 0;
   margin: 0 auto;
   min-height: 100%;
   display: flex; flex-direction: column;
@@ -308,7 +321,9 @@ sub { font-size: .7em; }
 .navbar {
   display: flex; align-items: center; justify-content: space-between;
   gap: var(--sp-3);
+  min-width: 0;
   padding: 0 clamp(.6rem, 2vw, 1.2rem);
+  padding-bottom: var(--safe-b);
   border-top: 1px solid var(--c-line-soft);
   background: rgba(255, 255, 255, .82);
   backdrop-filter: blur(10px);
@@ -435,7 +450,7 @@ sub { font-size: .7em; }
   color: var(--d-muted); margin-bottom: .9rem;
 }
 .team-list {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
   gap: .7rem;
 }
 .team-card {
@@ -468,10 +483,13 @@ sub { font-size: .7em; }
 
 /* ---------- 10. Rejillas y tarjetas ---------- */
 .grid { display: grid; gap: clamp(.7rem, 1.6vw, 1.15rem); }
-.grid--2 { grid-template-columns: repeat(2, 1fr); }
-.grid--3 { grid-template-columns: repeat(3, 1fr); }
-.grid--4 { grid-template-columns: repeat(4, 1fr); }
-.grid--5 { grid-template-columns: repeat(5, 1fr); }
+/* minmax(0, 1fr): las pistas pueden encogerse por debajo de su min-content,
+   de lo contrario una palabra o pastilla larga ensancha la rejilla y recorta
+   el contenido en pantallas pequeñas. */
+.grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.grid--5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 
 .card {
   position: relative;
@@ -627,7 +645,7 @@ sub { font-size: .7em; }
 
 /* ---------- 13. Línea de tiempo (Antecedentes I) ---------- */
 .timeline {
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(.8rem, 1.8vw, 1.4rem);
 }
 .tl-item { position: relative; padding-top: 1.6rem; }
@@ -689,7 +707,7 @@ sub { font-size: .7em; }
 .flow__node--gov .flow__badge { background: var(--c-teal); color: #fff; border-color: var(--c-teal); }
 
 /* ---------- 15. Síntesis (Antecedentes II) ---------- */
-.synthesis { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(.7rem, 1.6vw, 1.1rem); }
+.synthesis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(.7rem, 1.6vw, 1.1rem); }
 .synthesis__col {
   border-radius: var(--r-md); padding: .95rem 1.1rem;
   display: grid; gap: .5rem; align-content: start;
@@ -732,8 +750,8 @@ sub { font-size: .7em; }
 .apport__title { font-size: var(--fs-h3); color: var(--c-navy); }
 .apport__text { font-size: var(--fs-small); color: var(--c-ink-soft); }
 
-.split { display: grid; grid-template-columns: 1.25fr 1fr; gap: clamp(.8rem, 1.8vw, 1.3rem); }
-.split--tight { grid-template-columns: 1.6fr 1fr; align-items: stretch; }
+.split { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(.8rem, 1.8vw, 1.3rem); }
+.split--tight { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: stretch; }
 .split__col { display: grid; gap: .6rem; align-content: start; }
 
 .impact-list { display: grid; gap: .5rem; }
@@ -750,7 +768,7 @@ sub { font-size: .7em; }
 .impact-dot--eco { background: var(--c-ok); }
 .impact-dot--env { background: #2f9e6e; }
 
-.viable { display: grid; grid-template-columns: repeat(2, 1fr); gap: .55rem; }
+.viable { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
 .viable__item {
   display: block; position: relative;
   padding-left: 2.05rem;
@@ -903,7 +921,7 @@ sub { font-size: .7em; }
 }
 .sample__strata strong { color: var(--c-navy); font-family: var(--f-display); }
 
-.criteria { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+.criteria { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
 .criteria__col { border-radius: var(--r-sm); padding: .75rem .9rem; }
 .criteria__col h4 {
   font-family: var(--f-display); font-size: var(--fs-tiny); font-weight: 700;
@@ -927,7 +945,7 @@ sub { font-size: .7em; }
   background: var(--c-surface-2); border-radius: var(--r-sm);
   padding: .55rem .75rem; border-left: 3px solid var(--c-blue);
 }
-.pilots { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+.pilots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
 .pilot {
   border: 1px solid var(--c-line); border-radius: var(--r-sm);
   padding: .7rem .85rem; display: grid; gap: .4rem;
@@ -946,7 +964,7 @@ sub { font-size: .7em; }
 
 /* ---------- 21. Estadísticas, errores, métricas, hitos ---------- */
 .stats {
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(.6rem, 1.5vw, 1rem);
 }
 .stat {
@@ -967,7 +985,7 @@ sub { font-size: .7em; }
 .stat__label { font-size: var(--fs-tiny); color: var(--c-ink-soft); font-weight: 600; }
 .stat__label small { color: var(--c-muted); font-weight: 400; }
 
-.err-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; }
+.err-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
 .err {
   display: flex; gap: .55rem; align-items: flex-start;
   background: var(--c-surface-2); border: 1px solid var(--c-line-soft);
@@ -1018,7 +1036,7 @@ sub { font-size: .7em; }
 
 /* ---------- 22. Bibliografía ---------- */
 .refs {
-  display: grid; grid-template-columns: 1fr 1fr;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: .45rem clamp(.9rem, 2.5vw, 2rem);
   counter-reset: ref;
 }
@@ -1128,7 +1146,7 @@ kbd {
 .overview .icon-btn:hover { background: rgba(255, 255, 255, .14); }
 .overview__grid {
   max-width: 1200px; width: 100%; margin: 0 auto;
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(215px, 100%), 1fr));
   gap: .8rem;
 }
 .ov-item {
@@ -1167,20 +1185,20 @@ kbd {
 
 /* --- Tabletas y pantallas medianas --- */
 @media (max-width: 1100px) {
-  .grid--5 { grid-template-columns: repeat(3, 1fr); }
-  .grid--4 { grid-template-columns: repeat(2, 1fr); }
-  .timeline { grid-template-columns: repeat(2, 1fr); gap: 1.2rem; }
+  .grid--5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grid--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; }
   .tl-item:nth-child(2)::before { right: 0; }
-  .stats { grid-template-columns: repeat(2, 1fr); }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 900px) {
-  .grid--3, .grid--2, .grid--4, .grid--5 { grid-template-columns: 1fr; }
-  .split, .split--tight, .synthesis, .refs { grid-template-columns: 1fr; }
-  .viable { grid-template-columns: 1fr; }
+  .grid--3, .grid--2, .grid--4, .grid--5 { grid-template-columns: minmax(0, 1fr); }
+  .split, .split--tight, .synthesis, .refs { grid-template-columns: minmax(0, 1fr); }
+  .viable { grid-template-columns: minmax(0, 1fr); }
 
   /* Línea de tiempo → vertical */
-  .timeline { grid-template-columns: 1fr; gap: .9rem; }
+  .timeline { grid-template-columns: minmax(0, 1fr); gap: .9rem; }
   .tl-item { padding: 0 0 0 1.7rem; }
   .tl-item::before {
     top: .4rem; bottom: -.9rem; left: .32rem; right: auto;
@@ -1198,7 +1216,7 @@ kbd {
     font-size: 1.2rem;
   }
 
-  .criteria, .pilots, .err-grid { grid-template-columns: 1fr; }
+  .criteria, .pilots, .err-grid { grid-template-columns: minmax(0, 1fr); }
   .sample__bar { font-size: .62rem; }
 }
 
@@ -1217,10 +1235,10 @@ kbd {
   .nav-btn .icon { width: 20px; height: 20px; }
   .dots { display: none; }                     /* el contador y swipe bastan */
 
-  .grid--5, .grid--4, .grid--3 { grid-template-columns: 1fr; }
-  .stats { grid-template-columns: repeat(2, 1fr); }
+  .grid--5, .grid--4, .grid--3 { grid-template-columns: minmax(0, 1fr); }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cover__title { max-width: none; }
-  .team-list { grid-template-columns: 1fr 1fr; }
+  .team-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .team-card { flex-direction: column; text-align: center; gap: .45rem; padding: .7rem .5rem; }
   .team-card__name { font-size: .74rem; }
   .cover__badges .pill { font-size: .7rem; }
@@ -1237,8 +1255,8 @@ kbd {
 
 /* --- Móviles pequeños --- */
 @media (max-width: 420px) {
-  .team-list { grid-template-columns: 1fr; }
-  .stats { grid-template-columns: 1fr 1fr; }
+  .team-list { grid-template-columns: minmax(0, 1fr); }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stat { padding: .7rem .8rem; }
   .overview__grid { grid-template-columns: 1fr; }
   .cover__course { font-size: .74rem; }
@@ -1252,7 +1270,7 @@ kbd {
 @media (max-height: 560px) {
   .slide { padding-top: .8rem; }
   .slide__inner { justify-content: flex-start; }
-  .stats { grid-template-columns: repeat(4, 1fr); }
+  .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 /* --- Punteros gruesos: más aire en listas táctiles --- */
@@ -1262,6 +1280,107 @@ kbd {
   .team-card:hover, .ms:hover, .chip:hover,
   .viable__item:hover, .menu__item:hover { transform: none; }
   .card, .type-card, .apport, .obj-card { box-shadow: var(--shadow-1); }
+}
+
+/* =========================================================
+   26.b Refuerzo responsive para móvil real
+   Objetivo: que ninguna diapositiva desborde el viewport ni
+   quede recortada a 320–430 px CSS, incluso con la tipografía
+   del sistema ampliada o la barra de URL dinámica.
+   ========================================================= */
+@media (max-width: 700px) {
+  /* Margen seguro: muescas laterales y zona inferior del gesto */
+  .slide {
+    padding-top: .85rem;
+    padding-right: max(.85rem, env(safe-area-inset-right, 0px));
+    padding-bottom: 1.2rem;
+    padding-left: max(.85rem, env(safe-area-inset-left, 0px));
+  }
+
+  /* Escala más contenida: el título deja de comerse la pantalla */
+  :root {
+    --fs-h1:   clamp(1.55rem, 1.15rem + 3.4vw, 2.1rem);
+    --fs-h2:   clamp(1.3rem, 1.04rem + 2.9vw, 1.72rem);
+    --fs-h3:   clamp(.95rem, .9rem + .35vw, 1.06rem);
+    --fs-lead: clamp(.94rem, .9rem + .28vw, 1.04rem);
+    --fs-body: clamp(.88rem, .86rem + .16vw, .96rem);
+  }
+
+  .slide__head { gap: .4rem; }
+  .slide__title { max-width: 100%; padding-bottom: .45rem; }
+  .slide__title::after { width: 52px; height: 3px; }
+  .slide__lead { max-width: 100%; }
+  .kicker { font-size: .68rem; letter-spacing: .1em; }
+
+  /* Barra superior: la etiqueta cede espacio en vez de ensanchar el deck */
+  .topbar { gap: .4rem; padding-inline: .55rem; }
+  .topbar__section { max-width: 32vw; font-size: .68rem; }
+
+  /* Rejillas de dos columnas que no aportan nada por debajo de 400 px */
+  .criteria, .pilots, .err-grid, .viable { grid-template-columns: minmax(0, 1fr); }
+
+  /* Ningún ítem puede crecer por su min-content: es la causa de que una
+     tarjeta se salga de la pantalla cuando el texto del sistema es grande. */
+  .slide { overflow-wrap: anywhere; }
+  .grid > *, .split > *, .synthesis > *, .timeline > *,
+  .card, .type-card, .apport, .obj-card, .hyp, .panel, .callout,
+  .assumptions, .stat, .pilot, .err, .obj-general, .synthesis__col,
+  .split__col, .flow__node, .tl-item, .pipeline__step, .viable__item,
+  .impact-list li, .checklist li, .chips, .chip, .pill, .note { min-width: 0; }
+
+  /* Tarjetas y paneles: menos relleno, más contenido útil por pantalla */
+  .card, .type-card, .apport, .obj-card, .hyp,
+  .panel, .callout, .assumptions, .stack-box, .ethics {
+    padding: .8rem .85rem;
+    gap: .4rem;
+  }
+  .card__icon, .apport__icon { width: 34px; height: 34px; border-radius: 9px; }
+  .card__icon .icon, .apport__icon .icon { width: 18px; height: 18px; }
+  .type-card__icon { width: 32px; height: 32px; border-radius: 9px; }
+  .obj-general, .hyp { border-radius: var(--r-md); }
+
+  /* Pastillas, chips y etiquetas: pueden partirse, nunca desbordar */
+  .pill, .chip, .flow__badge, .callout__tag, .obj-general__tag,
+  .pilot__tag, .type-card__label, .hyp__test {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .chips { gap: .35rem; }
+
+  /* Cadenas técnicas largas (clases, rutas, versiones) se parten */
+  .mono { white-space: normal; overflow-wrap: anywhere; }
+  .flow__code { overflow-wrap: anywhere; }
+
+  /* Línea de tiempo: sangría menor, nodos alineados al texto */
+  .tl-item { padding: 0 0 0 1.5rem; }
+  .tl-item::before { left: .28rem; }
+  .tl-item::after { width: 11px; height: 11px; }
+
+  /* Pipeline y cadena de valor: iconos compactos */
+  .pipeline__step { padding: .65rem .75rem; gap: .65rem; }
+  .pipeline__num { width: 28px; height: 28px; font-size: .82rem; }
+  .flow { gap: 1.2rem; }
+
+  /* Hipótesis: cabecera fluida y bloque H₀ más ligero */
+  .hyp__head { gap: .45rem; }
+  .hyp__name { min-width: 0; flex: 1 1 11ch; }
+  .hyp__null { padding: .45rem .6rem; }
+
+  /* Métricas, muestras y estadísticas dentro del ancho */
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat { padding: .7rem .8rem; }
+  .stat__num { font-size: clamp(1.45rem, 1.1rem + 1.6vw, 1.9rem); }
+  .sample__bar { height: 34px; font-size: .6rem; }
+  .sample__seg { white-space: normal; line-height: 1.15; }
+  .sample__strata li { font-size: var(--fs-small); }
+}
+
+/* Pantallas muy estrechas (iPhone SE, 320 px) */
+@media (max-width: 380px) {
+  .slide__title { font-size: clamp(1.22rem, 1rem + 2.6vw, 1.45rem); }
+  .card, .type-card, .apport, .obj-card, .hyp, .panel { padding: .7rem .75rem; }
+  .topbar__section { max-width: 28vw; }
 }
 
 /* =========================================================
