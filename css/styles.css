@@ -198,15 +198,6 @@ sub { font-size: .7em; }
 .deck[data-theme="dark"] .topbar { color: var(--d-text); }
 
 .topbar__brand { display: flex; align-items: center; gap: .6rem; min-width: 0; }
-.brand-mark {
-  display: grid; place-items: center;
-  width: 30px; height: 30px; border-radius: 9px;
-  font-family: var(--f-display); font-weight: 700; font-size: .8rem;
-  letter-spacing: .02em; color: #fff;
-  background: linear-gradient(135deg, var(--c-blue), var(--c-teal));
-  box-shadow: 0 3px 10px rgba(14, 107, 168, .35);
-  flex: none;
-}
 .topbar__section {
   font-size: var(--fs-small); font-weight: 600;
   letter-spacing: .04em; text-transform: uppercase;
